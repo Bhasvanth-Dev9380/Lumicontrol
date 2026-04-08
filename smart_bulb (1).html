@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LumiControl</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#080810;--surface:#0f0f1a;--surface2:#161624;
+  --border:#1e1e30;--border2:#252538;
+  --gold:#f0c040;--gold2:#ffd97d;--gold-dim:#a07820;
+  --glow:rgba(240,192,64,0.5);--glow-soft:rgba(240,192,64,0.15);
+  --text:#ededf5;--muted:#4a4a65;--muted2:#6a6a85;
+  --blue:#4facfe;--blue-glow:rgba(79,172,254,0.4);--red:#ff5f6d;
+}
+html,body{width:100%;height:100%;font-family:'JetBrains Mono',monospace;background:var(--bg);color:var(--text);overflow:hidden;}
+.atmo{position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(ellipse 100% 50% at 50% -5%,rgba(240,192,64,0.04) 0%,transparent 60%),radial-gradient(ellipse 60% 60% at 20% 80%,rgba(79,172,254,0.025) 0%,transparent 50%);}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0.025;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");background-size:200px 200px;}
+.screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;}
+/* LOGIN */
+#login{transition:opacity .5s,transform .5s;}
+#login.hide{opacity:0;transform:scale(0.96) translateY(-16px);pointer-events:none;}
+.login-card{width:380px;background:linear-gradient(145deg,var(--surface),var(--surface2));border:1px solid var(--border2);border-radius:24px;padding:52px 44px;box-shadow:0 40px 100px rgba(0,0,0,0.7),0 0 0 1px rgba(255,255,255,0.03) inset;animation:cardIn .7s cubic-bezier(.22,1,.36,1) both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(40px) scale(0.95)}to{opacity:1;transform:none}}
+.login-icon{width:56px;height:56px;background:linear-gradient(135deg,var(--gold-dim),var(--gold));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:24px;box-shadow:0 8px 32px rgba(240,192,64,0.3);}
+.login-title{font-family:'Playfair Display',serif;font-size:32px;font-weight:900;letter-spacing:-1px;color:var(--text);line-height:1;margin-bottom:6px;}
+.login-sub{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--muted2);margin-bottom:40px;}
+.fl{margin-bottom:20px;}
+.fl-label{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted2);margin-bottom:8px;display:block;}
+.fl-input{width:100%;background:rgba(255,255,255,0.03);border:1px solid var(--border2);border-radius:12px;padding:14px 18px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s,background .2s;}
+.fl-input:focus{border-color:var(--gold-dim);background:rgba(240,192,64,0.04);box-shadow:0 0 0 3px rgba(240,192,64,0.08);}
+.btn-login{width:100%;margin-top:8px;padding:16px;background:linear-gradient(135deg,var(--gold-dim),var(--gold));border:none;border-radius:12px;color:#0a0a10;font-family:'Playfair Display',serif;font-size:15px;font-weight:700;letter-spacing:1px;cursor:pointer;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.btn-login::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.2),transparent);opacity:0;transition:opacity .2s;}
+.btn-login:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(240,192,64,0.4);}
+.btn-login:hover::after{opacity:1;}
+.btn-login:active{transform:translateY(0);}
+.err{font-size:10px;color:var(--red);text-align:center;margin-top:14px;min-height:14px;letter-spacing:1px;}
+/* DASHBOARD */
+#dash{opacity:0;pointer-events:none;transition:opacity .6s .1s;flex-direction:column;align-items:center;justify-content:flex-start;height:100vh;overflow:hidden;}
+#dash.show{opacity:1;pointer-events:all;}
+.topbar{position:fixed;top:0;left:0;right:0;height:56px;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:linear-gradient(180deg,rgba(8,8,16,0.95),transparent);backdrop-filter:blur(10px);}
+.topbar-logo{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--gold);letter-spacing:-0.5px;}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.btn-logout{background:none;border:1px solid var(--border2);border-radius:8px;padding:7px 14px;color:var(--muted2);font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:color .2s,border-color .2s;}
+.btn-logout:hover{color:var(--red);border-color:var(--red);}
+.room{width:100vw;height:100vh;display:flex;flex-direction:column;align-items:center;position:relative;}
+.ceiling-beam{width:100%;height:18px;background:linear-gradient(180deg,#111120,#0d0d1c);border-bottom:1px solid var(--border2);flex-shrink:0;margin-top:56px;}
+.wall{flex:1;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;position:relative;overflow:hidden;}
+.room-ambient{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 70% 60% at 50% 10%,var(--glow-soft) 0%,transparent 70%);opacity:0;transition:opacity 1s ease;}
+.room-ambient.on{opacity:1;}
+.floor-glow{position:absolute;bottom:0;left:0;right:0;height:200px;pointer-events:none;background:linear-gradient(0deg,rgba(240,192,64,0.1) 0%,transparent 100%);opacity:0;transition:opacity 1s;}
+.floor-glow.on{opacity:1;}
+/* LAMP */
+.lamp{display:flex;flex-direction:column;align-items:center;margin-top:0;position:relative;z-index:5;}
+.conduit{width:6px;height:28px;background:linear-gradient(180deg,#1a1a2e,#252540);border-radius:3px;border:1px solid var(--border2);}
+.socket{width:46px;height:22px;background:linear-gradient(180deg,#1e1e32,#141422);border-radius:4px 4px 12px 12px;border:1px solid var(--border2);display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px;position:relative;}
+.socket::before{content:'';position:absolute;top:4px;left:50%;transform:translateX(-50%);width:30px;height:3px;background:repeating-linear-gradient(90deg,var(--border) 0,var(--border) 4px,transparent 4px,transparent 8px);border-radius:2px;}
+.bulb-scene{position:relative;width:180px;height:215px;display:flex;align-items:center;justify-content:center;}
+/* rays */
+.ray{position:absolute;top:45%;left:50%;width:3px;border-radius:2px;opacity:0;transition:opacity 1s ease,height 1s ease;pointer-events:none;transform-origin:top center;}
+.ray.on{opacity:1;}
+.bulb-svg{width:150px;height:200px;filter:drop-shadow(0 0 0px transparent);transition:filter 1s ease;position:relative;z-index:2;}
+.bulb-svg.on{filter:drop-shadow(0 0 60px rgba(240,192,64,0.7)) drop-shadow(0 0 20px rgba(255,240,180,0.5));}
+/* CORD */
+.cord-system{display:flex;flex-direction:column;align-items:center;position:relative;z-index:6;margin-top:-4px;cursor:pointer;user-select:none;}
+.cord-track{width:3px;background:linear-gradient(180deg,transparent 0%,rgba(180,140,60,0.3) 10%,rgba(180,140,60,0.8) 50%,rgba(180,140,60,0.3) 90%,transparent 100%);border-radius:2px;position:relative;overflow:visible;}
+.cord-inner{position:absolute;top:0;left:0;right:0;bottom:0;background:repeating-linear-gradient(180deg,#c8983a 0px,#c8983a 5px,#8a6820 5px,#8a6820 10px);border-radius:2px;transform-origin:top center;}
+.tassel-wrap{display:flex;flex-direction:column;align-items:center;transform-origin:top center;}
+.tassel-knot{width:12px;height:8px;background:linear-gradient(180deg,#a07828,#704f18);border-radius:2px 2px 0 0;}
+.tassel-body{width:30px;height:30px;background:radial-gradient(circle at 35% 35%,#f0c040,#a07828 60%,#704f18);border-radius:50%;box-shadow:0 4px 12px rgba(0,0,0,0.5),0 0 0 1px rgba(255,255,255,0.08) inset;transition:box-shadow .3s,transform .1s;display:flex;align-items:center;justify-content:center;}
+.cord-system:hover .tassel-body{box-shadow:0 6px 20px rgba(0,0,0,0.6),0 0 0 1px rgba(255,255,255,0.12) inset,0 0 0 4px rgba(240,192,64,0.15);}
+.tassel-fringe{display:flex;gap:3px;margin-top:2px;}
+.tassel-fringe span{width:2px;height:10px;background:linear-gradient(180deg,#a07828,transparent);border-radius:1px;}
+/* PANEL */
+.panel{position:fixed;bottom:0;left:0;right:0;z-index:20;padding:20px 20px 28px;background:linear-gradient(0deg,rgba(8,8,16,0.98) 0%,rgba(8,8,16,0.85) 100%);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;gap:14px;align-items:stretch;}
+.pcard{flex:1;background:var(--surface);border:1px solid var(--border2);border-radius:16px;padding:18px 18px;position:relative;overflow:hidden;transition:border-color .3s;}
+.pcard::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.02),transparent);pointer-events:none;}
+.pcard:hover{border-color:rgba(240,192,64,0.15);}
+.pcard-label{font-size:8px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.pcard-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.intensity-display{display:flex;align-items:baseline;gap:4px;margin-bottom:14px;}
+.intensity-num{font-family:'Playfair Display',serif;font-size:38px;font-weight:900;color:var(--gold);line-height:1;transition:color .3s;}
+.intensity-unit{font-size:11px;color:var(--muted2);}
+.slider-track{position:relative;height:6px;background:var(--border);border-radius:3px;margin-bottom:10px;}
+.slider-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--gold-dim),var(--gold));border-radius:3px;transition:width .05s;box-shadow:0 0 8px rgba(240,192,64,0.4);}
+.slider-fill.off{background:var(--muted);box-shadow:none;}
+input.range{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0;padding:0;-webkit-appearance:none;}
+input.range:disabled{cursor:not-allowed;}
+.slider-thumb{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;background:linear-gradient(135deg,#fff9e6,var(--gold));border-radius:50%;box-shadow:0 2px 10px rgba(0,0,0,0.5),0 0 12px rgba(240,192,64,0.5);pointer-events:none;transition:box-shadow .2s;}
+.slider-thumb.off{background:linear-gradient(135deg,#555,#333);box-shadow:0 2px 6px rgba(0,0,0,0.5);}
+.intensity-marks{display:flex;justify-content:space-between;}
+.intensity-marks span{font-size:8px;color:var(--muted);letter-spacing:1px;}
+/* POWER CARD */
+.power-ring{width:64px;height:64px;border-radius:50%;background:var(--surface2);border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 auto 12px;position:relative;transition:border-color .4s,box-shadow .4s,background .4s;}
+.power-ring.on{background:rgba(240,192,64,0.08);border-color:var(--gold-dim);box-shadow:0 0 24px rgba(240,192,64,0.25),0 0 0 6px rgba(240,192,64,0.05);}
+.power-icon{width:26px;height:26px;transition:stroke .4s;}
+.power-label{text-align:center;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);transition:color .3s;}
+.power-label.on{color:var(--gold);}
+/* BT CARD */
+.bt-ring{width:64px;height:64px;border-radius:50%;background:var(--surface2);border:2px solid var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;margin:0 auto 12px;transition:border-color .4s,box-shadow .4s,background .4s;position:relative;overflow:hidden;}
+.bt-ring.on{background:rgba(79,172,254,0.06);border-color:rgba(79,172,254,0.5);box-shadow:0 0 24px var(--blue-glow),0 0 0 6px rgba(79,172,254,0.05);}
+.bt-label{text-align:center;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted2);transition:color .3s;}
+.bt-label.on{color:var(--blue);}
+@keyframes btScan{0%{transform:scale(1);opacity:0.5;}100%{transform:scale(2.5);opacity:0;}}
+.bt-pulse{position:absolute;inset:0;border-radius:50%;border:1px solid var(--blue);opacity:0;pointer-events:none;}
+.bt-ring.on .bt-pulse{animation:btScan 1.8s ease-out infinite;}
+.bt-ring.on .bt-pulse:nth-child(2){animation-delay:.6s;}
+.bt-ring.on .bt-pulse:nth-child(3){animation-delay:1.2s;}
+/* CORD PHYSICS ANIMATIONS */
+@keyframes cordStretch{0%{transform:scaleY(1)}15%{transform:scaleY(1.65)}30%{transform:scaleY(0.82)}50%{transform:scaleY(1.22)}65%{transform:scaleY(0.93)}80%{transform:scaleY(1.07)}90%{transform:scaleY(0.98)}100%{transform:scaleY(1)}}
+@keyframes tasselBounce{0%{transform:translateY(0) rotate(0deg)}15%{transform:translateY(26px) rotate(0deg)}30%{transform:translateY(-6px) rotate(5deg)}45%{transform:translateY(12px) rotate(-4deg)}58%{transform:translateY(-3px) rotate(2deg)}70%{transform:translateY(6px) rotate(-1deg)}82%{transform:translateY(-1px) rotate(0.5deg)}92%{transform:translateY(2px)}100%{transform:translateY(0) rotate(0deg)}}
+.cord-inner.pulling{animation:cordStretch .85s cubic-bezier(.36,.07,.19,.97) both;}
+.tassel-wrap.pulling{animation:tasselBounce 1.1s cubic-bezier(.36,.07,.19,.97) both;}
+@keyframes flickerOn{0%{opacity:0}8%{opacity:.9}14%{opacity:.2}20%{opacity:1}26%{opacity:.5}32%{opacity:.95}38%{opacity:.7}44%{opacity:1}100%{opacity:1}}
+@keyframes flickerOff{0%{opacity:1}20%{opacity:.7}35%{opacity:.95}50%{opacity:.2}65%{opacity:.6}80%{opacity:.1}100%{opacity:0}}
+@keyframes particleMove{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0)}}
+.scanlines{position:absolute;inset:0;border-radius:50% 50% 30% 30%;background:repeating-linear-gradient(180deg,transparent 0px,transparent 3px,rgba(0,0,0,0.03) 3px,rgba(0,0,0,0.03) 4px);pointer-events:none;z-index:3;opacity:.25;}
+</style>
+</head>
+<body>
+<div class="atmo"></div>
+<div class="grain"></div>
+
+<!-- LOGIN -->
+<div class="screen" id="login">
+  <div class="login-card">
+    <div class="login-icon">💡</div>
+    <div class="login-title">LumiControl</div>
+    <div class="login-sub">Smart Lighting System</div>
+    <div class="fl">
+      <label class="fl-label">Username</label>
+      <input class="fl-input" id="uname" type="text" placeholder="test" spellcheck="false" autocomplete="off"/>
+    </div>
+    <div class="fl">
+      <label class="fl-label">Password</label>
+      <input class="fl-input" id="pwd" type="password" placeholder="••••••••"/>
+    </div>
+    <button class="btn-login" onclick="doLogin()">Enter Room</button>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div class="screen" id="dash">
+  <div class="topbar">
+    <div class="topbar-logo">💡 LumiControl</div>
+    <div class="topbar-right">
+      <span id="timeTxt" style="font-size:11px;color:var(--muted2);letter-spacing:1px;"></span>
+      <button class="btn-logout" onclick="doLogout()">← Exit</button>
+    </div>
+  </div>
+
+  <div class="room">
+    <div class="ceiling-beam"></div>
+    <div class="wall">
+      <div class="room-ambient" id="roomAmbient"></div>
+      <div class="floor-glow" id="floorGlow"></div>
+      <div id="particles" style="position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;"></div>
+
+      <div class="lamp">
+        <div class="conduit"></div>
+        <div class="socket"></div>
+
+        <!-- BULB SCENE -->
+        <div class="bulb-scene" id="bulbScene">
+          <!-- 5 light rays -->
+          <div class="ray" id="r1" style="height:70px;left:50%;top:46%;transform:rotate(-55deg) translateX(-50%);background:linear-gradient(180deg,rgba(240,192,64,0.35),transparent);"></div>
+          <div class="ray" id="r2" style="height:85px;left:50%;top:46%;transform:rotate(-28deg) translateX(-50%);background:linear-gradient(180deg,rgba(240,192,64,0.28),transparent);"></div>
+          <div class="ray" id="r3" style="height:95px;left:50%;top:46%;transform:rotate(0deg) translateX(-50%);background:linear-gradient(180deg,rgba(240,192,64,0.4),transparent);width:4px;"></div>
+          <div class="ray" id="r4" style="height:85px;left:50%;top:46%;transform:rotate(28deg) translateX(-50%);background:linear-gradient(180deg,rgba(240,192,64,0.28),transparent);"></div>
+          <div class="ray" id="r5" style="height:70px;left:50%;top:46%;transform:rotate(55deg) translateX(-50%);background:linear-gradient(180deg,rgba(240,192,64,0.35),transparent);"></div>
+
+          <svg class="bulb-svg" id="bulbSvg" viewBox="0 0 150 200" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="gOff" cx="50%" cy="38%" r="58%">
+                <stop offset="0%" stop-color="#2a2a42"/>
+                <stop offset="70%" stop-color="#1a1a2e"/>
+                <stop offset="100%" stop-color="#0f0f1e"/>
+              </radialGradient>
+              <radialGradient id="gOn" cx="50%" cy="35%" r="60%">
+                <stop offset="0%" stop-color="#fffde0" id="sc"/>
+                <stop offset="30%" stop-color="#ffe566" id="sm"/>
+                <stop offset="70%" stop-color="#f0c040" id="so"/>
+                <stop offset="100%" stop-color="#c07820" id="se"/>
+              </radialGradient>
+              <linearGradient id="gRef" x1="20%" y1="15%" x2="50%" y2="50%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.18)"/>
+                <stop offset="100%" stop-color="transparent"/>
+              </linearGradient>
+              <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+              <filter id="fStrong" x="-80%" y="-80%" width="260%" height="260%">
+                <feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+            <!-- outer glow -->
+            <ellipse id="outerGlow" cx="75" cy="78" rx="68" ry="66" fill="rgba(240,192,64,0.07)" opacity="0" filter="url(#fStrong)"/>
+            <!-- glass body -->
+            <path id="bulbBody" d="M75,22 C48,22 28,44 28,70 C28,92 40,112 56,124 L94,124 C110,112 122,92 122,70 C122,44 102,22 75,22 Z" fill="url(#gOff)" stroke="#252538" stroke-width="1.5"/>
+            <!-- inner brightness layer -->
+            <path id="innerGlow" d="M75,22 C48,22 28,44 28,70 C28,92 40,112 56,124 L94,124 C110,112 122,92 122,70 C122,44 102,22 75,22 Z" fill="url(#gOn)" opacity="0"/>
+            <!-- filament stems -->
+            <line x1="65" y1="124" x2="65" y2="100" stroke="#1a1a30" stroke-width="2" id="sl"/>
+            <line x1="85" y1="124" x2="85" y2="100" stroke="#1a1a30" stroke-width="2" id="sr"/>
+            <!-- filament -->
+            <g id="fil" opacity="0.3">
+              <line x1="65" y1="100" x2="65" y2="78" stroke="#3a3050" stroke-width="1.8" stroke-linecap="round"/>
+              <line x1="85" y1="100" x2="85" y2="78" stroke="#3a3050" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M65,78 Q68,65 75,62 Q82,65 85,78" fill="none" stroke="#3a3050" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M70,62 Q72,54 75,51 Q78,54 80,62" fill="none" stroke="#3a3050" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M73,51 Q74,45 75,43 Q76,45 77,51" fill="none" stroke="#3a3050" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <!-- glass reflections -->
+            <ellipse cx="55" cy="46" rx="12" ry="18" fill="url(#gRef)" opacity="0.5" transform="rotate(-20,55,46)"/>
+            <ellipse cx="95" cy="55" rx="5" ry="8" fill="rgba(255,255,255,0.06)" transform="rotate(-20,95,55)"/>
+            <!-- base -->
+            <rect x="56" y="124" width="38" height="6" rx="1.5" fill="#1a1a2c" stroke="#252538" stroke-width="1"/>
+            <rect x="58" y="130" width="34" height="5" rx="1.5" fill="#141420" stroke="#1e1e30" stroke-width="1"/>
+            <rect x="60" y="135" width="30" height="5" rx="1.5" fill="#0f0f1c" stroke="#191929" stroke-width="1"/>
+            <line x1="63" y1="124" x2="63" y2="140" stroke="#252538" stroke-width="0.5" opacity="0.5"/>
+            <line x1="69" y1="124" x2="69" y2="140" stroke="#252538" stroke-width="0.5" opacity="0.5"/>
+            <line x1="75" y1="124" x2="75" y2="140" stroke="#252538" stroke-width="0.5" opacity="0.5"/>
+            <line x1="81" y1="124" x2="81" y2="140" stroke="#252538" stroke-width="0.5" opacity="0.5"/>
+            <line x1="87" y1="124" x2="87" y2="140" stroke="#252538" stroke-width="0.5" opacity="0.5"/>
+            <rect x="70" y="140" width="4" height="7" rx="1" fill="#0d0d1a"/>
+            <rect x="76" y="140" width="4" height="7" rx="1" fill="#0d0d1a"/>
+          </svg>
+          <div class="scanlines"></div>
+        </div>
+
+        <!-- PULL CORD -->
+        <div class="cord-system" id="cordSys" onclick="handlePull()">
+          <div class="cord-track" id="cordTrack" style="height:80px;">
+            <div class="cord-inner" id="cordInner"></div>
+          </div>
+          <div class="tassel-wrap" id="tasselWrap">
+            <div class="tassel-knot"></div>
+            <div class="tassel-body">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="rgba(255,255,255,0.25)" stroke-width="2"/></svg>
+            </div>
+            <div class="tassel-fringe"><span></span><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM PANEL -->
+  <div class="panel">
+    <!-- Intensity -->
+    <div class="pcard" style="flex:2;">
+      <div class="pcard-label">Brightness</div>
+      <div class="intensity-display">
+        <span class="intensity-num" id="intNum">80</span>
+        <span class="intensity-unit">%</span>
+      </div>
+      <div class="slider-track" id="sliderTrack">
+        <div class="slider-fill" id="sliderFill" style="width:80%;"></div>
+        <div class="slider-thumb" id="sliderThumb" style="left:80%;"></div>
+        <input type="range" class="range" id="intRange" min="0" max="100" value="80" disabled/>
+      </div>
+      <div class="intensity-marks">
+        <span>0</span><span>25</span><span>50</span><span>75</span><span>100%</span>
+      </div>
+    </div>
+    <!-- Power -->
+    <div class="pcard">
+      <div class="pcard-label">Power</div>
+      <div class="power-ring" id="powerRing" onclick="handlePull()">
+        <svg class="power-icon" viewBox="0 0 24 24" fill="none">
+          <path id="pwPath" d="M12 3V12M6.3 5.3A9 9 0 1 0 17.7 5.3" stroke="#4a4a65" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="power-label" id="pwLabel">OFF</div>
+    </div>
+    <!-- Bluetooth -->
+    <div class="pcard">
+      <div class="pcard-label">Bluetooth</div>
+      <div class="bt-ring" id="btRing" onclick="toggleBt()">
+        <div class="bt-pulse"></div>
+        <div class="bt-pulse"></div>
+        <div class="bt-pulse"></div>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path id="btIcon" d="M12 2L18 8L12 14L18 20L12 14L6 20M6 8L12 14" stroke="#4a4a65" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="bt-label" id="btLabel">OFF</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// inject particle keyframes
+const ps=document.createElement('style');
+ps.textContent='@keyframes particleMove{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--tx),var(--ty)) scale(0)}}';
+document.head.appendChild(ps);
+
+let bulbOn=false, intensity=80, btOn=false, cordBusy=false;
+
+// clock
+function tick(){document.getElementById('timeTxt').textContent=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});}
+setInterval(tick,1000); tick();
+
+// auth
+function doLogin(){
+  const u=document.getElementById('uname').value.trim();
+  const p=document.getElementById('pwd').value;
+  const err=document.getElementById('err');
+  if(u==='test'&&p==='test123'){
+    err.textContent='';
+    const lg=document.getElementById('login');
+    lg.classList.add('hide');
+    setTimeout(()=>{
+      lg.style.display='none';
+      const d=document.getElementById('dash');
+      d.style.display='flex';
+      requestAnimationFrame(()=>d.classList.add('show'));
+    },500);
+  } else {
+    err.textContent='✕  Incorrect credentials';
+    const c=document.querySelector('.login-card');
+    [8,-8,5,-5,2,0].forEach((x,i)=>setTimeout(()=>{c.style.transform=`translateX(${x}px)`;},i*55));
+  }
+}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('login').style.display!=='none')doLogin();});
+
+function doLogout(){
+  if(bulbOn){bulbOn=false;applyBulb(false);}
+  if(btOn)toggleBt();
+  const d=document.getElementById('dash');
+  d.classList.remove('show');
+  setTimeout(()=>{
+    d.style.display='none';
+    const lg=document.getElementById('login');
+    lg.style.display='flex';
+    lg.classList.remove('hide');
+    document.getElementById('uname').value='';
+    document.getElementById('pwd').value='';
+    document.getElementById('err').textContent='';
+  },600);
+}
+
+// cord pull
+function handlePull(){
+  if(cordBusy)return;
+  cordBusy=true;
+  const ci=document.getElementById('cordInner');
+  const tw=document.getElementById('tasselWrap');
+  ci.classList.remove('pulling'); tw.classList.remove('pulling');
+  void ci.offsetWidth;
+  ci.classList.add('pulling'); tw.classList.add('pulling');
+  setTimeout(()=>{ci.classList.remove('pulling');tw.classList.remove('pulling');cordBusy=false;},1100);
+  bulbOn=!bulbOn;
+  applyBulb(true);
+}
+
+function applyBulb(animate){
+  const svg=document.getElementById('bulbSvg');
+  const body=document.getElementById('bulbBody');
+  const ig=document.getElementById('innerGlow');
+  const og=document.getElementById('outerGlow');
+  const fil=document.getElementById('fil');
+  const pr=document.getElementById('powerRing');
+  const pp=document.getElementById('pwPath');
+  const pl=document.getElementById('pwLabel');
+  const slr=document.getElementById('intRange');
+  const sf=document.getElementById('sliderFill');
+  const st=document.getElementById('sliderThumb');
+  const rays=document.querySelectorAll('.ray');
+  const amb=document.getElementById('roomAmbient');
+  const flr=document.getElementById('floorGlow');
+  const t=intensity/100;
+
+  if(bulbOn){
+    svg.classList.add('on');
+    if(animate){
+      ig.style.animation='flickerOn 0.65s ease both';
+      setTimeout(()=>{ig.style.animation='';},800);
+    }
+    ig.style.opacity=0.5+0.5*t;
+    og.setAttribute('opacity',(0.3+0.7*t)*0.9);
+    fil.setAttribute('opacity',0.6+0.4*t);
+    fil.querySelectorAll('line,path').forEach(el=>{
+      el.setAttribute('stroke',`hsl(42,85%,${40+40*t}%)`);
+      el.setAttribute('stroke-width',1.5+t*0.8);
+    });
+    pr.classList.add('on'); pp.setAttribute('stroke','var(--gold)');
+    pl.textContent='ON'; pl.classList.add('on');
+    rays.forEach((r,i)=>{r.classList.add('on');r.style.opacity=(0.3+0.7*t)*[.9,.75,1,.75,.9][i];r.style.height=(55+80*t)+'px';});
+    amb.classList.add('on'); amb.style.opacity=0.4+0.6*t;
+    flr.classList.add('on'); flr.style.opacity=t;
+    slr.disabled=false; sf.classList.remove('off'); st.classList.remove('off');
+    if(animate)spawnParticles();
+  } else {
+    svg.classList.remove('on');
+    if(animate){
+      ig.style.animation='flickerOff 0.45s ease both';
+      setTimeout(()=>{ig.style.opacity='0';ig.style.animation='';},550);
+    } else {ig.style.opacity='0';}
+    og.setAttribute('opacity','0');
+    fil.setAttribute('opacity','0.3');
+    fil.querySelectorAll('line,path').forEach(el=>{el.setAttribute('stroke','#3a3050');el.setAttribute('stroke-width','1.8');});
+    pr.classList.remove('on'); pp.setAttribute('stroke','#4a4a65');
+    pl.textContent='OFF'; pl.classList.remove('on');
+    rays.forEach(r=>{r.classList.remove('on');r.style.opacity='0';r.style.height='70px';});
+    amb.classList.remove('on'); flr.classList.remove('on');
+    slr.disabled=true; sf.classList.add('off'); st.classList.add('off');
+    svg.style.filter='none';
+  }
+  updateIntensityVisuals();
+}
+
+function setIntensity(val){
+  intensity=parseInt(val);
+  document.getElementById('intNum').textContent=intensity;
+  const pct=intensity+'%';
+  document.getElementById('sliderFill').style.width=pct;
+  document.getElementById('sliderThumb').style.left=pct;
+  updateIntensityVisuals();
+}
+
+function updateIntensityVisuals(){
+  if(!bulbOn)return;
+  const t=intensity/100;
+  const ig=document.getElementById('innerGlow');
+  const og=document.getElementById('outerGlow');
+  const svg=document.getElementById('bulbSvg');
+  const fil=document.getElementById('fil');
+  const rays=document.querySelectorAll('.ray');
+  const amb=document.getElementById('roomAmbient');
+  const flr=document.getElementById('floorGlow');
+
+  ig.style.opacity=0.4+0.6*t;
+  og.setAttribute('opacity',(0.2+0.8*t)*0.9);
+
+  const gInt=Math.round(45+35*t);
+  const gAlpha=(0.45+0.55*t).toFixed(2);
+  const gAlpha2=(0.25+0.4*t).toFixed(2);
+  svg.style.filter=`drop-shadow(0 0 ${gInt}px rgba(240,192,64,${gAlpha})) drop-shadow(0 0 ${Math.round(12+12*t)}px rgba(255,240,180,${gAlpha2}))`;
+
+  fil.querySelectorAll('line,path').forEach(el=>{
+    el.setAttribute('stroke',`hsl(42,85%,${38+42*t}%)`);
+    el.setAttribute('stroke-width',(1.5+t*0.9)+'');
+  });
+  fil.setAttribute('opacity',0.5+0.5*t);
+
+  // update gradient brightness
+  document.getElementById('sc').setAttribute('stop-color',`hsl(55,100%,${82+18*t}%)`);
+  document.getElementById('sm').setAttribute('stop-color',`hsl(48,100%,${48+32*t}%)`);
+
+  rays.forEach((r,i)=>{
+    r.style.opacity=(0.25+0.75*t)*[.9,.75,1,.75,.9][i];
+    r.style.height=(50+85*t)+'px';
+  });
+
+  amb.style.opacity=0.35+0.65*t;
+  flr.style.opacity=0.3+0.7*t;
+}
+
+// particles
+function spawnParticles(){
+  const c=document.getElementById('particles');
+  const bs=document.getElementById('bulbScene').getBoundingClientRect();
+  const cx=bs.left+bs.width/2, cy=bs.top+bs.height*0.45;
+  for(let i=0;i<22;i++){
+    const p=document.createElement('div');
+    const sz=2+Math.random()*5;
+    const angle=Math.random()*360;
+    const dist=50+Math.random()*100;
+    const tx=Math.cos(angle*Math.PI/180)*dist;
+    const ty=Math.sin(angle*Math.PI/180)*dist;
+    const dur=0.5+Math.random()*0.7;
+    const delay=Math.random()*0.25;
+    p.style.cssText=`position:fixed;width:${sz}px;height:${sz}px;border-radius:50%;left:${cx}px;top:${cy}px;background:${Math.random()>.4?'var(--gold)':'#fff9d0'};box-shadow:0 0 ${sz*2}px var(--gold);animation:particleMove ${dur}s ${delay}s ease-out forwards;--tx:${tx}px;--ty:${ty}px;pointer-events:none;z-index:100;`;
+    c.appendChild(p);
+    setTimeout(()=>p.remove(),(dur+delay)*1000+100);
+  }
+}
+
+// bluetooth
+function toggleBt(){
+  btOn=!btOn;
+  document.getElementById('btRing').classList.toggle('on',btOn);
+  document.getElementById('btIcon').setAttribute('stroke',btOn?'var(--blue)':'#4a4a65');
+  const lbl=document.getElementById('btLabel');
+  lbl.textContent=btOn?'ON':'OFF';
+  lbl.classList.toggle('on',btOn);
+}
+
+// wire up slider
+document.getElementById('intRange').addEventListener('input',function(){setIntensity(this.value);});
+</script>
+</body>
+</html>
